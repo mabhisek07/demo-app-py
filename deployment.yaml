@@ -14,10 +14,23 @@ spec:
     spec:
       containers:
         - name: hello-python
-          image: hello-python:1.0
+          image: hello-python:1.1
           imagePullPolicy: IfNotPresent
+          volumeMounts:
+            - name: db-connection
+              mountPath: /opt
+#          env:
+#            - name: DB_PORT
+#              valueFrom:
+#                configMapKeyRef:
+#                  name: game-demo
+#                  key: db-port
           ports:
             - containerPort: 5000
+      volumes:
+        - name: db-connection
+          configMap:
+            name: game-demo
 ---
 apiVersion: v1
 kind: Service
