@@ -1,13 +1,5 @@
 const form = document.getElementById("form");
-const list = document.getElementById("list");
-
-function show(entries) {
-  list.replaceChildren(...entries.map(e => {
-    const li = document.createElement("li");
-    li.textContent = `${e.name}: ${e.message}`;
-    return li;
-  }));
-}
+const statusText = document.getElementById("status");
 
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
@@ -17,9 +9,6 @@ form.addEventListener("submit", async (event) => {
     body: JSON.stringify({ name: form.querySelector("#name").value,
                            message: form.querySelector("#message").value })
   });
-  if (!res.ok) return alert("Could not save");
-  show(await res.json());
-  form.reset();
+  statusText.textContent = res.ok ? "Saved!" : "Could not save";
+  if (res.ok) form.reset();
 });
-
-fetch("/api/entries").then(r => r.json()).then(show);

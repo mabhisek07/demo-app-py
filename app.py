@@ -15,14 +15,12 @@ def query(sql, params=()):
 def home():
     return render_template("index.html")
 
-@app.route("/api/entries", methods=["GET", "POST"])
+@app.route("/api/entries", methods=["POST"])
 def entries():
-    if request.method == "POST":
-        data = request.get_json()
-        query("INSERT INTO entries (name, message) VALUES (%s, %s)",
-              (data["name"], data["message"]))
-    rows = query("SELECT name, message FROM entries ORDER BY id")
-    return jsonify([{"name": n, "message": m} for n, m in rows])
+    data = request.get_json()
+    query("INSERT INTO entries (name, message) VALUES (%s, %s)",
+          (data["name"], data["message"]))
+    return jsonify({"status": "saved"}), 201
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=5000)
