@@ -1,14 +1,23 @@
-const form = document.getElementById("form");
-const statusText = document.getElementById("status");
+const form = document.getElementById("login");
+const error = document.getElementById("error");
 
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
-  const res = await fetch("/api/entries", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ name: form.querySelector("#name").value,
-                           message: form.querySelector("#message").value })
-  });
-  statusText.textContent = res.ok ? "Saved!" : "Could not save";
-  if (res.ok) form.reset();
+  error.textContent = "";
+  try {
+    const res = await fetch("/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        username: document.getElementById("username").value,
+        password: document.getElementById("password").value
+      })
+    });
+    if (res.ok) return window.location.assign("/welcome");
+    error.textContent = res.status === 401
+      ? "Wrong username or password."
+      : "Server error. Check the app logs.";
+  } catch {
+    error.textContent = "Cannot reach the server. Try again.";
+  }
 });
