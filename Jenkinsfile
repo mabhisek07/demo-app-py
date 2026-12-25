@@ -1,6 +1,6 @@
 pipeline {
   agent any
-  environment { HOST = '52.66.247.57' }
+  environment { HOST = '13.206.63.20' }
   stages {
     stage('Deploy to EC2') {
       steps {
