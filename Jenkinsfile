@@ -11,10 +11,15 @@ pipeline {
               set -e
               cd demo-app-py
               git pull
-              sudo docker build -t hello-python:latest .
-              sudo docker run --rm -e SECRET_KEY=test hello-python:latest python -m unittest -v test_app
+              REGISTRY=$(aws sts get-caller-identity --query Account --output text).dkr.ecr.ap-south-1.amazonaws.com
+              IMAGE=$REGISTRY/hello-python:$(git rev-parse --short HEAD)
+              sudo docker build -t hello-python:latest -t $IMAGE .
+              sudo docker run --rm -e SECRET_KEY=test $IMAGE python -m unittest -v test_app
+              aws ecr get-login-password --region ap-south-1 | sudo docker login --username AWS --password-stdin $REGISTRY
+              sudo docker push $IMAGE
+              sudo docker pull $IMAGE
               sudo docker rm -f hello || true
-              sudo docker run -d --network appnet --env-file /home/ec2-user/db.env --restart unless-stopped --name hello hello-python:latest
+              sudo docker run -d --network appnet --env-file /home/ec2-user/db.env --restart unless-stopped --name hello $IMAGE
             '
           '''
         }
