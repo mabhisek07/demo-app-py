@@ -70,10 +70,6 @@ sudo docker logs caddy
 Secrets live in `db.env` on the server and are not committed to Git. It sets
 `POSTGRES_PASSWORD`, `PGPASSWORD`, `PGHOST`, `PGUSER`, `PGDATABASE` and `SECRET_KEY`.
 
-## Kubernetes
-
-`deployment.yaml` is from earlier practice on minikube and is not used by the EC2 deployment.
-
 ## Planned improvements
 
 - Store backups in Amazon S3
