@@ -14,7 +14,7 @@ pipeline {
               sudo docker build -t hello-python:latest .
               sudo docker run --rm -e SECRET_KEY=test hello-python:latest python -m unittest -v test_app
               sudo docker rm -f hello || true
-              sudo docker run -d -p 80:5000 --network appnet --env-file /home/ec2-user/db.env --restart unless-stopped --name hello hello-python:latest
+              sudo docker run -d --network appnet --env-file /home/ec2-user/db.env --restart unless-stopped --name hello hello-python:latest
             '
           '''
         }
