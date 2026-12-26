@@ -35,7 +35,7 @@ flowchart LR
 - Login page showing my DevOps tools, and a welcome page after login
 - Passwords stored as hashes, never as plain text
 - Tests run before a new container replaces the old one
-- Database backups with `pg_dump`
+- Database backups with `pg_dump`, uploaded to Amazon S3
 - Only ports 80 and 443 are public; SSH is limited to my IP
 
 ## How deployment works
@@ -70,9 +70,9 @@ sudo docker logs caddy
 Secrets live in `db.env` on the server and are not committed to Git. It sets
 `POSTGRES_PASSWORD`, `PGPASSWORD`, `PGHOST`, `PGUSER`, `PGDATABASE` and `SECRET_KEY`.
 
+
 ## Planned improvements
 
-- Store backups in Amazon S3
 - Push images to Amazon ECR
 - Create the infrastructure with Terraform
 - Deploy to Kubernetes
