@@ -16,6 +16,8 @@ flowchart LR
         caddy[Caddy] -->|port 5000| app[Gunicorn + Flask]
         app -->|port 5432| db[(PostgreSQL 17)]
     end
+    ec2 <-->|push and pull images| ecr[Amazon ECR]
+    ec2 -->|database backups| s3[Amazon S3]
 ```
 
 ## Tech stack
@@ -24,41 +26,60 @@ flowchart LR
 |---|---|
 | App | Python, Flask, Gunicorn, HTML, CSS, JavaScript |
 | Database | PostgreSQL 17 |
-| Containers | Docker |
+| Containers | Docker, Kubernetes (minikube) |
 | CI/CD | Jenkins |
 | Automation | Ansible |
-| Cloud | AWS EC2 |
+| Cloud | AWS EC2, ECR, S3, IAM |
 | HTTPS | Caddy, DuckDNS |
 
 ## Features
 
-- Login page showing my DevOps tools, and a welcome page after login
+- Login page showing DevOps tools, and a welcome page after login
 - Passwords stored as hashes, never as plain text
 - Tests run before a new container replaces the old one
+- Images tagged with the Git commit ID and stored in Amazon ECR
 - Database backups with `pg_dump`, uploaded to Amazon S3
+- EC2 accesses ECR and S3 through an IAM role, with no stored access keys
 - Only ports 80 and 443 are public; SSH is limited to my IP
 
 ## How deployment works
 
 1. I push code to GitHub.
-2. I run the Jenkins pipeline.
-3. Jenkins connects to EC2 over SSH, pulls the code and builds the image.
-4. Tests run inside the new image. If they fail, the old container keeps running.
-5. The app container is replaced. Caddy and PostgreSQL keep running.
+2. The Jenkins pipeline connects to EC2 over SSH and pulls the code.
+3. It builds the image and runs the tests. If they fail, the old container keeps running.
+4. The image is pushed to Amazon ECR and the app container is replaced with it.
 
-An Ansible playbook (kept outside this repository) is an alternative way to deploy.
+## Run on Kubernetes (minikube)
 
-## Useful commands (on the server)
+This setup has its own database, separate from the one on EC2.
+
+```bash
+minikube start
+
+PW=$(openssl rand -hex 16)
+kubectl create secret generic db-secret \
+  --from-literal=POSTGRES_PASSWORD=$PW --from-literal=PGPASSWORD=$PW \
+  --from-literal=PGHOST=db --from-literal=PGUSER=postgres \
+  --from-literal=PGDATABASE=postgres \
+  --from-literal=SECRET_KEY=$(openssl rand -hex 32)
+
+minikube image build -t hello-python:2.0 .
+kubectl apply -f postgres.yaml
+kubectl apply -f deployment.yaml
+kubectl rollout status deployment/hello-python
+
+kubectl exec -it deploy/hello-python -- flask --app app add-user <username>
+minikube service hello-python --url
+```
+
+## Useful commands (on EC2)
 
 ```bash
 # Create a user or reset a password
 sudo docker exec -it hello flask --app app add-user <username>
 
-# Run the tests
-sudo docker run --rm -e SECRET_KEY=test hello-python:latest python -m unittest -v test_app
-
-# Back up the database
-sudo docker exec db pg_dump -U postgres -d postgres > backup.sql
+# Back up the database and upload it to S3
+sudo ~/backup.sh
 
 # Check logs
 sudo docker logs hello
@@ -67,12 +88,10 @@ sudo docker logs caddy
 
 ## Configuration
 
-Secrets live in `db.env` on the server and are not committed to Git. It sets
-`POSTGRES_PASSWORD`, `PGPASSWORD`, `PGHOST`, `PGUSER`, `PGDATABASE` and `SECRET_KEY`.
-
+Secrets are not committed to Git. On EC2 they are kept in `db.env`; on Kubernetes,
+in the `db-secret` Secret.
 
 ## Planned improvements
 
-- Push images to Amazon ECR
+- Fix the findings from the ECR image scan
 - Create the infrastructure with Terraform
-- Deploy to Kubernetes
